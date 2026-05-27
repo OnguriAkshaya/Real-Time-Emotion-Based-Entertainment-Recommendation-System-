@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>🔁 NFA: Accept Strings with Even # of 0s OR # of 1s Divisible by 3</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; background: #eef2f3; }
+    input, button { padding: 10px; font-size: 16px; margin-bottom: 10px; width: 100%; }
+    button { cursor: pointer; background-color: #28a745; color: white; border: none; }
+    button:hover { background-color: #1e7e34; }
+    .result { font-weight: bold; margin-top: 15px; font-size: 18px; }
+    .step { margin-left: 20px; font-family: monospace; font-size: 16px; }
+    .state {
+      background-color: #cce5ff;
+      color: black;
+      padding: 3px 7px;
+      border-radius: 4px;
+      font-weight: bold;
+      display: inline-block;
+      min-width: 30px;
+      text-align: center;
+      margin-right: 10px;
+    }
+    .start { background-color: #ff9800; color: white; }
+    .accept { background-color: #9df59d; color: black; }
+    .reject { background-color: #f8d7da; color: #721c24; }
+  </style>
+</head>
+<body>
+  <h2>🔁 NFA: Accept strings with Even # of 0s OR # of 1s divisible by 3</h2>
+  <label>Enter a binary string:</label>
+  <input id="inputString" type="text" placeholder="e.g. 1100" />
+  <button onclick="runNFA()">▶️ Simulate</button>
+  <button onclick="resetNFA()">🔄 Reset</button>
+  <div id="output"></div>
+
+  <svg width="400" height="240">
+    <defs>
+      <marker id="arrow" markerWidth="10" markerHeight="10" refX="0" refY="3" orient="auto">
+        <path d="M0,0 L0,6 L9,3 z" fill="black" />
+      </marker>
+    </defs>
+    <!-- q0 (start state) -->
+    <circle cx="60" cy="100" r="25" fill="#ff9800" />
+    <text x="48" y="105" font-size="16" fill="white">q0</text>
+    <line x1="10" y1="100" x2="35" y2="100" stroke="black" stroke-width="2" marker-end="url(#arrow)" />
+
+    <!-- q1 -->
+    <circle cx="160" cy="50" r="25" fill="#cce5ff" />
+    <text x="148" y="55" font-size="16">q1</text>
+    <line x1="85" y1="90" x2="135" y2="60" stroke="black" stroke-width="2" marker-end="url(#arrow)" />
+    <text x="100" y="65" font-size="14">0</text>
+
+    <!-- q2 -->
+    <circle cx="160" cy="150" r="25" fill="#cce5ff" />
+    <text x="148" y="155" font-size="16">q2</text>
+    <line x1="85" y1="110" x2="135" y2="140" stroke="black" stroke-width="2" marker-end="url(#arrow)" />
+    <text x="100" y="135" font-size="14">1</text>
+
+    <!-- Self-loop on q2 for 0 -->
+    <path d="M160,175 C180,190 140,190 160,175" fill="none" stroke="black" marker-end="url(#arrow)" />
+    <text x="165" y="195" font-size="14">0</text>
+
+    <!-- q3 -->
+    <circle cx="260" cy="50" r="25" fill="#cce5ff" />
+    <text x="248" y="55" font-size="16">q3</text>
+    <line x1="185" y1="50" x2="235" y2="50" stroke="black" stroke-width="2" marker-end="url(#arrow)" />
+    <text x="205" y="40" font-size="14">1</text>
+
+    <!-- q4 (accept state) -->
+    <circle cx="260" cy="150" r="25" fill="#9df59d" />
+    <circle cx="260" cy="150" r="20" fill="none" stroke="black" stroke-width="2" />
+    <text x="248" y="155" font-size="16">q4</text>
+    <line x1="185" y1="150" x2="235" y2="150" stroke="black" stroke-width="2" marker-end="url(#arrow)" />
+    <text x="215" y="140" font-size="14">0</text>
+  </svg>
+
+  <script>
+    function resetNFA() {
+      document.getElementById("inputString").value = "";
+      document.getElementById("output").innerHTML = "";
+    }
+
+    async function runNFA() {
+      const input = document.getElementById("inputString").value.trim();
+      const output = document.getElementById("output");
+      output.innerHTML = "";
+
+      if (!/^([01]*)$/.test(input)) {
+        output.innerHTML = <div class='result reject'>❌ Invalid input: only 0 and 1 are allowed.</div>;
+        return;
+      }
+
+      output.innerHTML += <div class='step'>Simulating all NFA paths for: <code>${input}</code></div>;
+
+      let accepted = false;
+
+      let paths = [{ zeroMod: 0, oneMod: 0, trace: "Start (0 mod 2, 0 mod 3)" }];
+
+      for (let i = 0; i < input.length; i++) {
+        const symbol = input[i];
+        let newPaths = [];
+
+        for (const path of paths) {
+          let z = path.zeroMod;
+          let o = path.oneMod;
+          if (symbol === "0") z = (z + 1) % 2;
+          if (symbol === "1") o = (o + 1) % 3;
+
+          newPaths.push({
+            zeroMod: z,
+            oneMod: o,
+            trace: path.trace + ` → '${symbol}' (0s mod 2 = ${z}, 1s mod 3 = ${o})`
+          });
+        }
+        paths = newPaths;
+      }
+
+      for (const path of paths) {
+        output.innerHTML += <div class='step'>Path: ${path.trace}</div>;
+        if (path.zeroMod === 0 || path.oneMod === 0) {
+          accepted = true;
+        }
+      }
+
+      await new Promise(r => setTimeout(r, 500));
+
+      if (accepted) {
+        output.innerHTML += <div class='result accept'>✅ Accepted: Even # of 0s OR # of 1s divisible by 3.</div>;
+      } else {
+        output.innerHTML += <div class='result reject'>❌ Rejected: Conditions not satisfied.</div>;
+      }
+    }
+  </script>
+</body>
+</html>
